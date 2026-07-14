@@ -1,0 +1,48 @@
+name: "Publish Release"
+
+on:
+  push:
+    tags:
+      - "v*" # Kích hoạt khi bạn tạo tag mới (ví dụ: v0.1.0, v1.0.0,...)
+
+jobs:
+  publish-tauri:
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: "macos-latest" # Build cho macOS (Native ARM64 cho M1/M2/M3)
+            args: ""
+          - platform: "windows-latest" # Build cho Windows (x64)
+            args: ""
+
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: "npm"
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: npm install
+
+      - name: Build and Publish Tauri App
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__ # Tự động lấy số phiên bản trong tauri.conf.json
+          releaseName: "Tiktok Downloader v__VERSION__"
+          releaseBody: "Bản phát hành tự động cho ứng dụng Tiktok Downloader tích hợp hệ thống bản quyền Seovua."
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }}
